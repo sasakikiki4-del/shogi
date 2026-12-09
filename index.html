@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>異世界転生チートスキル将棋「俺なんか成っちゃいました？」</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: #141418;
+    color: #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  /* スキル選択画面 */
+  #skill-screen {
+    background: #ffffff;
+    color: #222;
+    border-radius: 12px;
+    padding: 28px 24px;
+    width: 640px;
+    max-width: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    margin-top: 24px;
+  }
+  .game-main-title {
+    font-size: 20px;
+    font-weight: bold;
+    text-align: center;
+    color: #111;
+    margin-bottom: 6px;
+  }
+  .game-sub-title {
+    font-size: 13px;
+    text-align: center;
+    color: #666;
+    margin-bottom: 20px;
+  }
+  .skill-option {
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    background: #fafafa;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .skill-option:hover {
+    border-color: #1976d2;
+    background: #f0f7ff;
+  }
+  .skill-option-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #1565c0;
+    margin-bottom: 4px;
+  }
+  .skill-option-desc {
+    font-size: 13px;
+    color: #444;
+    line-height: 1.5;
+  }
+
+  /* 対局画面 */
+  #game-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 720px;
+    max-width: 100%;
+  }
+  .top-bar {
+    width: 100%;
+    background: #ffffff;
+    color: #222;
+    border-radius: 8px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: bold;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .top-info-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .dot-skill { color: #e53935; }
+  .dot-sente { color: #1e88e5; }
+  .dot-gote { color: #546e7a; }
+  .move-count-box {
+    border: 1px solid #ccc;
+    padding: 2px 10px;
+    border-radius: 4px;
+    background: #f9f9f9;
+  }
+  .status-pill {
+    background: #1976d2;
+    color: #fff;
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    min-width: 170px;
+    text-align: center;
+  }
+  .status-pill.win { background: #1b7e3c; }
+  .status-pill.lose { background: #c62828; }
+
+  /* 盤面と駒台エリア（サイズ完全固定） */
+  .arena {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .komadai {
+    width: 112px;
+    height: 220px;
+    background: linear-gradient(135deg, #c9863b, #b06e26);
+    border: 3px solid #6e4214;
+    border-radius: 4px;
+    padding: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+  }
+  .komadai.gote {
+    align-self: flex-start;
+  }
+  .komadai.sente {
+    align-self: flex-end;
+  }
+  .komadai-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 8px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  .komadai-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 4px;
+    font-size: 13px;
+    font-weight: bold;
+  }
+  .komadai-item {
+    color: rgba(50, 25, 5, 0.45);
+    padding: 2px 4px;
+    border-radius: 3px;
+    text-align: left;
+  }
+  .komadai-item.active {
+    color: #1c1208;
+    background: rgba(255, 243, 210, 0.85);
+    cursor: pointer;
+  }
+  .komadai-item.selected {
+    outline: 2px solid #d32f2f;
+    background: #fff59d;
+  }
+
+  /* 将棋盤（9x9 厳密固定ピクセル） */
+  .board-frame {
+    background: linear-gradient(135deg, #e0a352, #cf8e3c);
+    border: 4px solid #6e4214;
+    padding: 6px;
+    border-radius: 4px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.65);
+  }
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(9, 46px);
+    grid-template-rows: repeat(9, 50px);
+    border-top: 1px solid #3e250b;
+    border-left: 1px solid #3e250b;
+  }
+  .cell {
+    width: 46px;
+    height: 50px;
+    border-right: 1px solid #3e250b;
+    border-bottom: 1px solid #3e250b;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cell.selected {
+    background: rgba(255, 235, 59, 0.55);
+  }
+  .cell.last-move {
+    background: rgba(255, 193, 7, 0.35);
+  }
+  .cell.valid-move::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(46, 125, 50, 0.65);
+    position: absolute;
+    pointer-events: none;
+  }
+  .cell.valid-capture {
+    background: rgba(229, 57, 53, 0.32);
+  }
+
+  /* 駒（サイズ完全固定） */
+  .piece {
+    width: 36px;
+    height: 41px;
+    background: linear-gradient(180deg, #fce7b2, #ebc478);
+    border: 1px solid #7c521c;
+    clip-path: polygon(50% 3%, 88% 20%, 96% 97%, 4% 97%, 12% 20%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: bold;
+    color: #1c1308;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.35);
+    pointer-events: none;
+  }
+  .piece.enemy {
+    transform: rotate(180deg);
+  }
+  .piece.promoted {
+    color: #c62828;
+  }
+  .piece.hero {
+    background: linear-gradient(180deg, #fff3c4, #f5c84c);
+    color: #9e0000;
+  }
+
+  /* 下部バー */
+  .bottom-bar {
+    width: 100%;
+    background: #ffffff;
+    color: #222;
+    border-radius: 8px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .hand-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    flex-wrap: wrap;
+  }
+  .hand-chip {
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: #f0f0f0;
+    color: #aaa;
+    border: 1px solid #ddd;
+  }
+  .hand-chip.has {
+    background: #fff3cd;
+    color: #222;
+    border-color: #d4a017;
+    cursor: pointer;
+  }
+  .hand-chip.selected {
+    background: #ffd54f;
+    border-color: #d32f2f;
+    color: #000;
+  }
+  .btn-group {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-blue { background: #1976d2; }
+  .btn-blue:hover { background: #1565c0; }
+  .btn-dark { background: #263238; }
+  .btn-dark:hover { background: #1c2529; }
+
+  /* 成り確認モーダル */
+  #promote-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-box {
+    background: #fff;
+    color: #222;
+    padding: 20px 24px;
+    border-radius: 10px;
+    text-align: center;
+    width: 300px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .modal-box p {
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
+  .modal-btns {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- スキル選択画面 -->
+  <div id="skill-screen">
+    <div class="game-main-title">異世界転生チートスキル将棋「俺なんか成っちゃいました？」</div>
+    <div class="game-sub-title">転生特典のチートスキルを1つ選んで対局開始！</div>
+
+    <div class="skill-option" data-skill="omnipotent">
+      <div class="skill-option-title">① 全能の王（オールマイティ）</div>
+      <div class="skill-option-desc">王将自身が、飛車・角・桂馬など<strong>他のすべての駒の動き</strong>を自在に使える。</div>
+    </div>
+
+    <div class="skill-option" data-skill="summon">
+      <div class="skill-option-title">② 無限召喚（インフィニット・ドロップ）</div>
+      <div class="skill-option-desc">すべての種類の駒（飛・角・金・銀・桂・香・歩）を<strong>無限に持ち駒として盤面に打てる</strong>。</div>
+    </div>
+
+    <div class="skill-option" data-skill="double">
+      <div class="skill-option-title">③ 神速の二回行動（ダブルアクション）</div>
+      <div class="skill-option-desc">1ターンに<strong>2回連続で行動</strong>できる。（取った相手の駒は持ち駒として使える）</div>
+    </div>
+  </div>
+
+  <!-- 対局画面 -->
+  <div id="game-screen">
+    <div class="top-bar">
+      <div class="top-info-group">
+        <span><span class="dot-skill">●</span> <span id="lbl-skill">神速の二回行動</span></span>
+        <span><span class="dot-sente">●</span> 転生王将（先手）</span>
+        <span><span class="dot-gote">●</span> 通常将棋軍（後手）</span>
+        <span class="move-count-box"><span id="lbl-moves">1</span>手目</span>
+      </div>
+      <div class="status-pill" id="lbl-status">先手の番（残り2回）</div>
+    </div>
+
+    <div class="arena">
+      <!-- 後手駒台 -->
+      <div class="komadai gote">
+        <div class="komadai-title">後手駒台</div>
+        <div class="komadai-grid" id="gote-komadai"></div>
+      </div>
+
+      <!-- 将棋盤 -->
+      <div class="board-frame">
+        <div class="board-grid" id="board-grid"></div>
+      </div>
+
+      <!-- 先手駒台 -->
+      <div class="komadai sente">
+        <div class="komadai-title">先手駒台</div>
+        <div class="komadai-grid" id="sente-komadai"></div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="hand-strip" id="bottom-hand"></div>
+      <div class="btn-group">
+        <button class="btn btn-blue" id="btn-retry">もう一回対局</button>
+        <button class="btn btn-dark" id="btn-change-skill">スキル変更</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成り確認モーダル -->
+  <div id="promote-modal">
+    <div class="modal-box">
+      <p id="promote-text">成りますか？</p>
+      <div class="modal-btns">
+        <button class="btn btn-blue" id="btn-promote-yes">成る</button>
+        <button class="btn btn-dark" id="btn-promote-no">成らない</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const NAMES = {
+    K: '王', G: '玉', R: '飛', B: '角', Au: '金', S: '銀', N: '桂', L: '香', P: '歩',
+    PR: '龍', PB: '馬', PS: '成銀', PN: '成桂', PL: '成香', PP: 'と'
+  };
+  const PIECE_VAL = {
+    K: 100000, G: 100000,
+    PR: 1500, PB: 1300, R: 1000, B: 900,
+    Au: 600, PS: 550, PN: 520, PL: 500, S: 500,
+    N: 350, L: 320, PP: 450, P: 100
+  };
+  const PROMOTE = { R: 'PR', B: 'PB', S: 'PS', N: 'PN', L: 'PL', P: 'PP' };
+  const UNPROMOTE = { PR: 'R', PB: 'B', PS: 'S', PN: 'N', PL: 'L', PP: 'P' };
+  const HAND_ORDER = ['R', 'B', 'Au', 'S', 'N', 'L', 'P'];
+
+  let board = [];
+  let skill = 'double';
+  let turn = 'player';
+  let actionsLeft = 1;
+  let moveCount = 1;
+  let selectedCell = null;
+  let selectedHand = null;
+  let validMoves = [];
+  let lastMove = null;
+  let playerHand = { R: 0, B: 0, Au: 0, S: 0, N: 0, L: 0, P: 0 };
+  let enemyHand = { R: 0, B: 0, Au: 0, S: 0, N: 0, L: 0, P: 0 };
+  let gameOver = false;
+  let pendingPromote = null;
+
+  const skillScreen = document.getElementById('skill-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const boardGrid = document.getElementById('board-grid');
+  const lblSkill = document.getElementById('lbl-skill');
+  const lblMoves = document.getElementById('lbl-moves');
+  const lblStatus = document.getElementById('lbl-status');
+  const senteKomadai = document.getElementById('sente-komadai');
+  const goteKomadai = document.getElementById('gote-komadai');
+  const bottomHand = document.getElementById('bottom-hand');
+  const promoteModal = document.getElementById('promote-modal');
+
+  document.querySelectorAll('.skill-option').forEach(el => {
+    el.addEventListener('click', () => {
+      startGame(el.getAttribute('data-skill'));
+    });
+  });
+
+  document.getElementById('btn-retry').addEventListener('click', () => startGame(skill));
+  document.getElementById('btn-change-skill').addEventListener('click', () => {
+    gameScreen.style.display = 'none';
+    skillScreen.style.display = 'block';
+  });
+
+  document.getElementById('btn-promote-yes').addEventListener('click', () => resolvePromote(true));
+  document.getElementById('btn-promote-no').addEventListener('click', () => resolvePromote(false));
+
+  function startGame(chosenSkill) {
+    skill = chosenSkill;
+    const skillLabels = {
+      omnipotent: '全能の王',
+      summon: '無限召喚',
+      double: '神速の二回行動'
+    };
+    lblSkill.textContent = skillLabels[skill];
+
+    skillScreen.style.display = 'none';
+    gameScreen.style.display = 'flex';
+
+    board = Array.from({ length: 9 }, () => Array(9).fill(null));
+    const topRow = ['L', 'N', 'S', 'Au', 'G', 'Au', 'S', 'N', 'L'];
+    for (let c = 0; c < 9; c++) {
+      board[0][c] = { type: topRow[c], owner: 'enemy' };
+      board[2][c] = { type: 'P', owner: 'enemy' };
+    }
+    board[1][1] = { type: 'R', owner: 'enemy' };
+    board[1][7] = { type: 'B', owner: 'enemy' };
+    board[8][4] = { type: 'K', owner: 'player' };
+
+    turn = 'player';
+    actionsLeft = (skill === 'double') ? 2 : 1;
+    moveCount = 1;
+    selectedCell = null;
+    selectedHand = null;
+    validMoves = [];
+    lastMove = null;
+    gameOver = false;
+    playerHand = { R: 0, B: 0, Au: 0, S: 0, N: 0, L: 0, P: 0 };
+    enemyHand = { R: 0, B: 0, Au: 0, S: 0, N: 0, L: 0, P: 0 };
+
+    lblStatus.className = 'status-pill';
+    updateHeader();
+    renderAll();
+  }
+
+  function updateHeader() {
+    lblMoves.textContent = moveCount;
+    if (gameOver) return;
+    if (turn === 'player') {
+      lblStatus.textContent = (skill === 'double')
+        ? `先手の番（残り${actionsLeft}回）`
+        : '先手の番';
+    } else {
+      lblStatus.textContent = '後手（魔王軍）思考中…';
+    }
+  }
+
+  function renderAll() {
+    renderBoard();
+    renderHands();
+  }
+
+  function renderBoard() {
+    boardGrid.innerHTML = '';
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+
+        if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+          cell.classList.add('selected');
+        }
+        if (lastMove && ((lastMove.to.r === r && lastMove.to.c === c) ||
+            (lastMove.from && lastMove.from.r === r && lastMove.from.c === c))) {
+          cell.classList.add('last-move');
+        }
+
+        const isValid = validMoves.some(m => m.r === r && m.c === c);
+        const p = board[r][c];
+        if (isValid) {
+          if (p) cell.classList.add('valid-capture');
+          else cell.classList.add('valid-move');
+        }
+
+        if (p) {
+          const pieceDiv = document.createElement('div');
+          pieceDiv.className = 'piece';
+          if (p.owner === 'enemy') pieceDiv.classList.add('enemy');
+          if (p.type.length === 2 && p.type.startsWith('P')) pieceDiv.classList.add('promoted');
+          if (p.type === 'K') pieceDiv.classList.add('hero');
+          pieceDiv.textContent = NAMES[p.type];
+          cell.appendChild(pieceDiv);
+        }
+
+        cell.addEventListener('click', () => handleCellClick(r, c));
+        boardGrid.appendChild(cell);
+      }
+    }
+  }
+
+  function renderHands() {
+    senteKomadai.innerHTML = '';
+    goteKomadai.innerHTML = '';
+    bottomHand.innerHTML = '<span>持ち駒:</span>';
+
+    HAND_ORDER.forEach(t => {
+      const pCount = (skill === 'summon') ? '∞' : playerHand[t];
+      const hasPlayer = (skill === 'summon') || playerHand[t] > 0;
+
+      const sItem = document.createElement('div');
+      sItem.className = 'komadai-item' + (hasPlayer ? ' active' : '') + (selectedHand === t ? ' selected' : '');
+      sItem.textContent = hasPlayer ? `${NAMES[t]}${pCount}` : NAMES[t];
+      if (hasPlayer) sItem.addEventListener('click', () => handleHandClick(t));
+      senteKomadai.appendChild(sItem);
+
+      const chip = document.createElement('div');
+      chip.className = 'hand-chip' + (hasPlayer ? ' has' : '') + (selectedHand === t ? ' selected' : '');
+      chip.textContent = hasPlayer ? `${NAMES[t]}${pCount}` : NAMES[t];
+      if (hasPlayer) chip.addEventListener('click', () => handleHandClick(t));
+      bottomHand.appendChild(chip);
+
+      const eCount = enemyHand[t];
+      const gItem = document.createElement('div');
+      gItem.className = 'komadai-item' + (eCount > 0 ? ' active' : '');
+      gItem.textContent = eCount > 0 ? `${NAMES[t]}${eCount}` : NAMES[t];
+      goteKomadai.appendChild(gItem);
+    });
+  }
+
+  function handleHandClick(type) {
+    if (turn !== 'player' || gameOver || pendingPromote) return;
+    selectedCell = null;
+    if (selectedHand === type) {
+      selectedHand = null;
+      validMoves = [];
+    } else {
+      selectedHand = type;
+      validMoves = getDropMoves(type, 'player', board);
+    }
+    renderAll();
+  }
+
+  function getDropMoves(type, owner, b) {
+    const moves = [];
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (b[r][c]) continue;
+        if (owner === 'player') {
+          if ((type === 'P' || type === 'L') && r === 0) continue;
+          if (type === 'N' && r <= 1) continue;
+        } else {
+          if ((type === 'P' || type === 'L') && r === 8) continue;
+          if (type === 'N' && r >= 7) continue;
+        }
+        if (type === 'P') {
+          let nifu = false;
+          for (let rr = 0; rr < 9; rr++) {
+            if (b[rr][c] && b[rr][c].owner === owner && b[rr][c].type === 'P') {
+              nifu = true;
+              break;
+            }
+          }
+          if (nifu) continue;
+        }
+        moves.push({ r, c });
+      }
+    }
+    return moves;
+  }
+
+  function handleCellClick(r, c) {
+    if (turn !== 'player' || gameOver || pendingPromote) return;
+
+    if (selectedHand) {
+      if (validMoves.some(m => m.r === r && m.c === c)) {
+        board[r][c] = { type: selectedHand, owner: 'player' };
+        if (skill !== 'summon') playerHand[selectedHand]--;
+        lastMove = { from: null, to: { r, c } };
+        selectedHand = null;
+        validMoves = [];
+        moveCount++;
+        finishPlayerStep();
+      } else {
+        selectedHand = null;
+        validMoves = [];
+        renderAll();
+      }
+      return;
+    }
+
+    if (selectedCell && validMoves.some(m => m.r === r && m.c === c)) {
+      executePlayerMove(selectedCell.r, selectedCell.c, r, c);
+      return;
+    }
+
+    const p = board[r][c];
+    if (p && p.owner === 'player') {
+      selectedCell = { r, c };
+      selectedHand = null;
+      validMoves = getPieceMoves(r, c, board);
+    } else {
+      selectedCell = null;
+      validMoves = [];
+    }
+    renderAll();
+  }
+
+  function executePlayerMove(fr, fc, tr, tc) {
+    const moving = board[fr][fc];
+    const target = board[tr][tc];
+
+    if (target) {
+      if (target.type === 'G') {
+        board[tr][tc] = moving;
+        board[fr][fc] = null;
+        lastMove = { from: { r: fr, c: fc }, to: { r: tr, c: tc } };
+        selectedCell = null;
+        validMoves = [];
+        endGame(true);
+        return;
+      }
+      if (skill !== 'summon') {
+        const base = UNPROMOTE[target.type] || target.type;
+        if (playerHand[base] !== undefined) playerHand[base]++;
+      }
+    }
+
+    board[tr][tc] = moving;
+    board[fr][fc] = null;
+    lastMove = { from: { r: fr, c: fc }, to: { r: tr, c: tc } };
+    selectedCell = null;
+    validMoves = [];
+    moveCount++;
+
+    if (PROMOTE[moving.type] && (tr <= 2 || fr <= 2)) {
+      const mustPromote = ((moving.type === 'P' || moving.type === 'L') && tr === 0) ||
+                          (moving.type === 'N' && tr <= 1);
+      if (mustPromote) {
+        moving.type = PROMOTE[moving.type];
+        finishPlayerStep();
+      } else {
+        pendingPromote = { r: tr, c: tc, baseType: moving.type };
+        document.getElementById('promote-text').textContent =
+          `${NAMES[moving.type]}を「${NAMES[PROMOTE[moving.type]]}」に成りますか？`;
+        promoteModal.style.display = 'flex';
+        renderAll();
+      }
+      return;
+    }
+
+    finishPlayerStep();
+  }
+
+  function resolvePromote(doPromote) {
+    promoteModal.style.display = 'none';
+    if (pendingPromote) {
+      const { r, c, baseType } = pendingPromote;
+      if (doPromote && board[r][c]) {
+        board[r][c].type = PROMOTE[baseType];
+      }
+      pendingPromote = null;
+      finishPlayerStep();
+    }
+  }
+
+  function finishPlayerStep() {
+    renderAll();
+    if (gameOver) return;
+
+    actionsLeft--;
+    if (actionsLeft > 0) {
+      updateHeader();
+    } else {
+      turn = 'enemy';
+      updateHeader();
+      setTimeout(runEnemyAI, 350);
+    }
+  }
+
+  function cloneBoard(b) {
+    return b.map(row => row.map(cell => cell ? { type: cell.type, owner: cell.owner } : null));
+  }
+
+  function getAttackedSquares(b, byOwner) {
+    const attacked = Array.from({ length: 9 }, () => Array(9).fill(false));
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = b[r][c];
+        if (p && p.owner === byOwner) {
+          const moves = getPieceMoves(r, c, b);
+          for (const m of moves) {
+            attacked[m.r][m.c] = true;
+          }
+        }
+      }
+    }
+    return attacked;
+  }
+
+  function findKing(b, owner, kingType) {
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (b[r][c] && b[r][c].owner === owner && b[r][c].type === kingType) {
+          return { r, c };
+        }
+      }
+    }
+    return null;
+  }
+
+  function isEnemyKingInCheck(b) {
+    const gPos = findKing(b, 'enemy', 'G');
+    if (!gPos) return true;
+    const playerAttacks = getAttackedSquares(b, 'player');
+    return playerAttacks[gPos.r][gPos.c];
+  }
+
+  function evaluateBoardState(b) {
+    let score = 0;
+    const playerAttacks = getAttackedSquares(b, 'player');
+    const enemyAttacks = getAttackedSquares(b, 'enemy');
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = b[r][c];
+        if (!p) continue;
+        const val = PIECE_VAL[p.type] || 100;
+        if (p.owner === 'enemy') {
+          score += val;
+          // 敵陣（先手側）へ進むボーナス（玉は除く）
+          if (p.type !== 'G') {
+            score += r * 12;
+          } else {
+            // 玉が前進しすぎるのを強く抑制
+            score -= r * 120;
+            // 玉の周囲に味方駒がいると高評価（囲い維持）
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && b[nr][nc] && b[nr][nc].owner === 'enemy') {
+                  score += 45;
+                }
+              }
+            }
+          }
+          // 相手の利きに無防備に飛び込むのを減点
+          if (playerAttacks[r][c]) {
+            if (p.type === 'G') {
+              score -= 50000;
+            } else if (!enemyAttacks[r][c]) {
+              score -= val * 0.85;
+            } else {
+              score -= val * 0.35;
+            }
+          }
+        } else {
+          score -= val;
+        }
+      }
+    }
+    return score;
+  }
+
+  // 後手（AI）の思考ロジック：王手回避・自殺手禁止・駒得と玉の安全を重視
+  function runEnemyAI() {
+    if (gameOver) return;
+
+    const candidates = [];
+
+    // 盤上の駒の移動候補
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = board[r][c];
+        if (p && p.owner === 'enemy') {
+          const moves = getPieceMoves(r, c, board);
+          moves.forEach(m => {
+            candidates.push({ kind: 'move', fr: r, fc: c, tr: m.r, tc: m.c, piece: p });
+          });
+        }
+      }
+    }
+
+    // 持ち駒を打つ候補
+    HAND_ORDER.forEach(t => {
+      if (enemyHand[t] > 0) {
+        const drops = getDropMoves(t, 'enemy', board);
+        drops.forEach(m => {
+          candidates.push({ kind: 'drop', type: t, tr: m.r, tc: m.c });
+        });
+      }
+    });
+
+    if (candidates.length === 0) {
+      endGame(true);
+      return;
+    }
+
+    // 1. まず先手の王を取れる手があれば即決
+    for (const cand of candidates) {
+      if (cand.kind === 'move') {
+        const target = board[cand.tr][cand.tc];
+        if (target && target.type === 'K') {
+          applyEnemyAction(cand);
+          return;
+        }
+      }
+    }
+
+    // 2. 各手をシミュレーションして合法手（自玉に王手がかからない手）を抽出
+    const legalScored = [];
+    for (const cand of candidates) {
+      const sim = cloneBoard(board);
+      let bonus = 0;
+
+      if (cand.kind === 'move') {
+        const moving = sim[cand.fr][cand.fc];
+        const target = sim[cand.tr][cand.tc];
+        if (target) {
+          bonus += (PIECE_VAL[target.type] || 100) * 1.1;
+        }
+        if (PROMOTE[moving.type] && (cand.tr >= 6 || cand.fr >= 6)) {
+          moving.type = PROMOTE[moving.type];
+          bonus += 150;
+        }
+        sim[cand.tr][cand.tc] = moving;
+        sim[cand.fr][cand.fc] = null;
+      } else {
+        sim[cand.tr][cand.tc] = { type: cand.type, owner: 'enemy' };
+        bonus -= (PIECE_VAL[cand.type] || 100) * 0.2;
+      }
+
+      // 自玉が王手状態になる手（自殺手・王手放置）は原則除外
+      const selfInCheck = isEnemyKingInCheck(sim);
+      let totalScore = evaluateBoardState(sim) + bonus + (Math.random() * 18 - 9);
+
+      // 先手王に王手をかける手にはボーナス（ただし自分がタダ取りされない場合）
+      const pKing = findKing(sim, 'player', 'K');
+      if (pKing) {
+        const eAttacks = getAttackedSquares(sim, 'enemy');
+        if (eAttacks[pKing.r][pKing.c]) {
+          totalScore += 180;
+        }
+      }
+
+      legalScored.push({ cand, selfInCheck, totalScore });
+    }
+
+    // 王手がかからない手を優先的に選ぶ
+    const safeMoves = legalScored.filter(item => !item.selfInCheck);
+    const pool = safeMoves.length > 0 ? safeMoves : legalScored;
+
+    pool.sort((a, b) => b.totalScore - a.totalScore);
+    applyEnemyAction(pool[0].cand);
+  }
+
+  function applyEnemyAction(best) {
+    if (best.kind === 'move') {
+      const moving = board[best.fr][best.fc];
+      const target = board[best.tr][best.tc];
+
+      if (target) {
+        if (target.type === 'K') {
+          board[best.tr][best.tc] = moving;
+          board[best.fr][best.fc] = null;
+          lastMove = { from: { r: best.fr, c: best.fc }, to: { r: best.tr, c: best.tc } };
+          endGame(false);
+          return;
+        }
+        const base = UNPROMOTE[target.type] || target.type;
+        if (enemyHand[base] !== undefined) enemyHand[base]++;
+      }
+
+      if (PROMOTE[moving.type] && (best.tr >= 6 || best.fr >= 6)) {
+        moving.type = PROMOTE[moving.type];
+      }
+
+      board[best.tr][best.tc] = moving;
+      board[best.fr][best.fc] = null;
+      lastMove = { from: { r: best.fr, c: best.fc }, to: { r: best.tr, c: best.tc } };
+    } else {
+      board[best.tr][best.tc] = { type: best.type, owner: 'enemy' };
+      enemyHand[best.type]--;
+      lastMove = { from: null, to: { r: best.tr, c: best.tc } };
+    }
+
+    moveCount++;
+    turn = 'player';
+    actionsLeft = (skill === 'double') ? 2 : 1;
+    updateHeader();
+    renderAll();
+  }
+
+  function getPieceMoves(r, c, b) {
+    const p = b[r][c];
+    if (!p) return [];
+    const dir = (p.owner === 'player') ? -1 : 1;
+    const moves = [];
+
+    const step = (dr, dc) => {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+        if (!b[nr][nc] || b[nr][nc].owner !== p.owner) moves.push({ r: nr, c: nc });
+      }
+    };
+
+    const slide = (dr, dc) => {
+      let nr = r + dr, nc = c + dc;
+      while (nr >= 0 && nr < 9 && nc >= 0 && nc < 9) {
+        if (!b[nr][nc]) {
+          moves.push({ r: nr, c: nc });
+        } else {
+          if (b[nr][nc].owner !== p.owner) moves.push({ r: nr, c: nc });
+          break;
+        }
+        nr += dr; nc += dc;
+      }
+    };
+
+    if (p.type === 'K' && p.owner === 'player' && skill === 'omnipotent') {
+      [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => slide(dr, dc));
+      step(-2, -1); step(-2, 1); step(2, -1); step(2, 1);
+      return moves;
+    }
+
+    const gold = [[dir,-1],[dir,0],[dir,1],[0,-1],[0,1],[-dir,0]];
+
+    switch (p.type) {
+      case 'K': case 'G':
+        [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => step(dr, dc));
+        break;
+      case 'Au': case 'PS': case 'PN': case 'PL': case 'PP':
+        gold.forEach(([dr, dc]) => step(dr, dc));
+        break;
+      case 'S':
+        [[dir,-1],[dir,0],[dir,1],[-dir,-1],[-dir,1]].forEach(([dr, dc]) => step(dr, dc));
+        break;
+      case 'N':
+        step(dir * 2, -1); step(dir * 2, 1);
+        break;
+      case 'L':
+        slide(dir, 0);
+        break;
+      case 'P':
+        step(dir, 0);
+        break;
+      case 'R':
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => slide(dr, dc));
+        break;
+      case 'PR':
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => slide(dr, dc));
+        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => step(dr, dc));
+        break;
+      case 'B':
+        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => slide(dr, dc));
+        break;
+      case 'PB':
+        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr, dc]) => slide(dr, dc));
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => step(dr, dc));
+        break;
+    }
+    return moves;
+  }
+
+  function endGame(playerWon) {
+    gameOver = true;
+    renderAll();
+    if (playerWon) {
+      lblStatus.textContent = '勝利！敵玉を討ち取った';
+      lblStatus.className = 'status-pill win';
+    } else {
+      lblStatus.textContent = '敗北…王将が討ち取られた';
+      lblStatus.className = 'status-pill lose';
+    }
+  }
+})();
+</script>
+</body>
+</html>
